@@ -1,0 +1,349 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------------
+// AUTH (Better Auth) 
+// ------------------------------------------------------------
+enum UserRole {
+  ADMIN
+  OPERATOR
+  READONLY
+}
+
+model User {
+  id               String            @id
+  name             String
+  email            String
+  emailVerified    Boolean           @default(false)
+  image            String?
+  role             UserRole          @default(ADMIN)
+  phone            String?           @unique
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  stockAdjustments StockAdjustment[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ------------------------------------------------------------
+// BODEGA / INVENTARIO
+// ------------------------------------------------------------
+
+enum VesselType {
+  TANK
+  BARREL
+  BIN
+  ROOM
+  OTHER
+}
+
+enum MovementType {
+  FILL_INITIAL
+  TRANSFER
+  BLEND
+  BOTTLING
+  ADJUSTMENT
+}
+
+model Sector {
+  id          String  @id @default(cuid())
+  name        String
+  code        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  vessels Vessel[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@map("sector")
+}
+
+model Vessel {
+  id             String     @id @default(cuid())
+  name           String
+  code           String     @unique
+  type           VesselType
+  capacityLiters Decimal?
+
+  currentLotId  String?
+  currentLot    WineLot? @relation("VesselCurrentLot", fields: [currentLotId], references: [id], onDelete: SetNull)
+  currentLiters Decimal  @default(0)
+
+  isActive Boolean @default(true)
+
+  sectorId String?
+  sector   Sector? @relation(fields: [sectorId], references: [id], onDelete: SetNull)
+
+  movementsFrom MovementLine[] @relation("fromVessel")
+  movementsTo   MovementLine[] @relation("toVessel")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type])
+  @@index([sectorId])
+  @@index([currentLotId])
+  @@map("vessel")
+}
+
+enum WineLotSourceType {
+  HARVEST
+  PURCHASE
+  BLEND
+}
+
+model WineLot {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  name     String?
+  vintage  Int?
+  varietal String?
+  notes    String?
+
+  isComposite Boolean @default(false)
+  isActive    Boolean @default(true)
+
+  sourceType WineLotSourceType @default(HARVEST)
+
+  // ✅ crianza acumulada (meses)
+  oakAgingMonths Decimal @default(0)
+
+  // ✅ litros "contables" del lote (se actualiza por movimientos)
+  liters Decimal @default(0)
+
+  endedAt DateTime?
+
+  componentsAsParent WineLotComponent[] @relation("parentLot")
+  componentsAsChild  WineLotComponent[] @relation("childLot")
+
+  movementLines  MovementLine[]
+  vesselsCurrent Vessel[]       @relation("VesselCurrentLot")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([vintage])
+  @@index([isActive])
+  @@index([sourceType])
+  @@index([endedAt])
+  @@index([liters])
+  @@map("wine_lot")
+}
+
+model WineLotComponent {
+  id String @id @default(cuid())
+
+  parentLotId String
+  childLotId  String
+  liters      Decimal
+
+  movementId String
+
+  parentLot WineLot  @relation("parentLot", fields: [parentLotId], references: [id], onDelete: Cascade)
+  childLot  WineLot  @relation("childLot", fields: [childLotId], references: [id], onDelete: Restrict)
+  movement  Movement @relation(fields: [movementId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([parentLotId])
+  @@index([childLotId])
+  @@index([movementId])
+  @@map("wine_lot_component")
+}
+
+model Movement {
+  id         String       @id @default(cuid())
+  type       MovementType
+  occurredAt DateTime     @default(now())
+  reference  String?
+  notes      String?
+
+  lines      MovementLine[]
+  components WineLotComponent[]
+
+  createdAt DateTime @default(now())
+
+  @@index([type])
+  @@index([occurredAt])
+  @@map("movement")
+}
+
+model MovementLine {
+  id         String  @id @default(cuid())
+  movementId String
+  liters     Decimal
+
+  fromVesselId String?
+  toVesselId   String?
+
+  lotId String
+
+  finishedGoodBatchId String?
+
+  agingMonths Decimal @default(0)
+
+  movement Movement @relation(fields: [movementId], references: [id], onDelete: Cascade)
+  lot      WineLot  @relation(fields: [lotId], references: [id], onDelete: Restrict)
+
+  fromVessel Vessel? @relation("fromVessel", fields: [fromVesselId], references: [id], onDelete: SetNull)
+  toVessel   Vessel? @relation("toVessel", fields: [toVesselId], references: [id], onDelete: SetNull)
+
+  finishedGoodBatch FinishedGoodBatch? @relation(fields: [finishedGoodBatchId], references: [id], onDelete: SetNull)
+
+  @@index([movementId])
+  @@index([lotId])
+  @@index([fromVesselId])
+  @@index([toVesselId])
+  @@index([finishedGoodBatchId])
+  @@map("movement_line")
+}
+
+// -------------------------
+// Producto terminado
+// -------------------------
+
+model FinishedGood {
+  id          String @id @default(cuid())
+  sku         String @unique
+  name        String
+  mlPerBottle Int
+
+  batches FinishedGoodBatch[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@map("finished_good")
+}
+
+model FinishedGoodBatch {
+  id             String       @id @default(cuid())
+  finishedGoodId String
+  finishedGood   FinishedGood @relation(fields: [finishedGoodId], references: [id], onDelete: Cascade)
+
+  code      String   @unique
+  bottledAt DateTime @default(now())
+
+  bottles Int
+  boxes   Int?
+  notes   String?
+
+  movementLines MovementLine[]
+  stock         FinishedGoodStock?
+
+  createdAt        DateTime          @default(now())
+  stockAdjustments StockAdjustment[]
+
+  @@index([finishedGoodId])
+  @@index([bottledAt])
+  @@map("finished_good_batch")
+}
+
+model FinishedGoodStock {
+  id      String            @id @default(cuid())
+  batchId String            @unique
+  batch   FinishedGoodBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  bottlesAvailable Int
+  boxesAvailable   Int?
+
+  updatedAt DateTime @updatedAt
+
+  @@map("finished_good_stock")
+}
+
+model StockAdjustment {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  batchId String
+  batch   FinishedGoodBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  mode StockAdjustmentMode
+
+  prevBottles  Int
+  newBottles   Int
+  deltaBottles Int
+
+  prevBoxes  Int?
+  newBoxes   Int?
+  deltaBoxes Int?
+
+  reason String?
+
+  @@index([batchId])
+  @@index([createdAt])
+}
+
+enum StockAdjustmentMode {
+  SET_ABSOLUTE
+  DELTA
+}
