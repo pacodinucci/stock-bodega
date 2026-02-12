@@ -67,8 +67,8 @@ export function LoginForm() {
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader className="text-center">
-          <CardTitle>Welcome Back</CardTitle>
-          <CardDescription>Login to continue</CardDescription>
+          <CardTitle>Gestor de Stock</CardTitle>
+          <CardDescription>Login para continuar</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -82,26 +82,12 @@ export function LoginForm() {
                     disabled={isPending}
                   >
                     <Image
-                      alt="Github"
-                      src={"/logos/github.svg"}
-                      width={20}
-                      height={20}
-                    />
-                    Continue with Github
-                  </Button>
-                  <Button
-                    variant={"outline"}
-                    className="w-full"
-                    type="button"
-                    disabled={isPending}
-                  >
-                    <Image
                       alt="Google"
                       src={"/logos/google.svg"}
                       width={20}
                       height={20}
                     />
-                    Continue with Google
+                    Continuar con Google
                   </Button>
                 </div>
                 <div className="grid gap-6">
@@ -127,7 +113,7 @@ export function LoginForm() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>Contraseña</FormLabel>
                         <FormControl>
                           <Input
                             type="password"
@@ -140,16 +126,16 @@ export function LoginForm() {
                     )}
                   />
                   <Button type="submit" className="w-full" disabled={isPending}>
-                    Login
+                    Continuar
                   </Button>
                 </div>
                 <div className="text-center text-sm">
-                  Don&apos;t have an account?{" "}
+                  Si no tenés cuenta,{" "}
                   <Link
                     href={"/signup"}
                     className="underline underline-offset-4"
                   >
-                    Sign Up
+                    Registrate
                   </Link>
                 </div>
               </div>

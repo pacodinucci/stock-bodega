@@ -75,8 +75,8 @@ export function RegisterForm() {
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader className="text-center">
-          <CardTitle>Get Started</CardTitle>
-          <CardDescription>Create your account to get started</CardDescription>
+          <CardTitle>Gestor de Stock</CardTitle>
+          <CardDescription>Creá una cuenta para empezar</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -90,26 +90,12 @@ export function RegisterForm() {
                     disabled={isPending}
                   >
                     <Image
-                      alt="Github"
-                      src={"/logos/github.svg"}
-                      width={20}
-                      height={20}
-                    />
-                    Continue with Github
-                  </Button>
-                  <Button
-                    variant={"outline"}
-                    className="w-full"
-                    type="button"
-                    disabled={isPending}
-                  >
-                    <Image
                       alt="Google"
                       src={"/logos/google.svg"}
                       width={20}
                       height={20}
                     />
-                    Continue with Google
+                    Continuar con Google
                   </Button>
                 </div>
                 <div className="grid gap-6">
@@ -135,7 +121,7 @@ export function RegisterForm() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>Contraseña</FormLabel>
                         <FormControl>
                           <Input
                             type="password"
@@ -152,7 +138,7 @@ export function RegisterForm() {
                     name="confirmPassword"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
+                        <FormLabel>Confirma la contraseña</FormLabel>
                         <FormControl>
                           <Input
                             type="password"
@@ -165,11 +151,11 @@ export function RegisterForm() {
                     )}
                   />
                   <Button type="submit" className="w-full" disabled={isPending}>
-                    Sign Up
+                    Registrarse
                   </Button>
                 </div>
                 <div className="text-center text-sm">
-                  Already have an account?{" "}
+                  Si ya tenés cuenta,{" "}
                   <Link
                     href={"/login"}
                     className="underline underline-offset-4"

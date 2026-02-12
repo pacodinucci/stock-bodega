@@ -4,8 +4,10 @@ import * as React from "react";
 import {
   Layers,
   ChevronDown,
-  FlaskConical,
   ArrowLeftRight,
+  BottleWine,
+  Grape,
+  FlaskConical, // ✅ icono que no se estaba usando -> lo usamos para "Analisis"
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -13,6 +15,7 @@ import { usePathname } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -22,6 +25,9 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+
+// ✅ tu user button
+import { BackofficeUserButton } from "./user-button";
 
 type Sector = { id: string; name: string };
 
@@ -60,7 +66,6 @@ export function AppSidebar() {
           throw new Error(payload?.message ?? "No se pudieron cargar sectores");
         }
 
-        // tu API: { data: { items } } o { items }
         const items = (payload?.data?.items ??
           payload?.items ??
           []) as Sector[];
@@ -86,6 +91,10 @@ export function AppSidebar() {
 
   const wineLotsActive = isActivePath(pathname, "/wine-lots");
   const movementsActive = isActivePath(pathname, "/movements");
+  const bottlingActive = isActivePath(pathname, "/bottling");
+
+  // ✅ NUEVO: Analisis
+  const analysisActive = isActivePath(pathname, "/analysis");
 
   return (
     <Sidebar collapsible="icon">
@@ -124,6 +133,19 @@ export function AppSidebar() {
 
                 {openSectors && (
                   <div className="mt-1 space-y-1 pl-8">
+                    {/* General */}
+                    <Link
+                      href="/sectors"
+                      className={[
+                        "block rounded-md px-2 py-1 text-sm",
+                        isActivePath(pathname, "/sectors")
+                          ? "bg-accent text-accent-foreground"
+                          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                      ].join(" ")}
+                    >
+                      General
+                    </Link>
+
                     {loadingSectors ? (
                       <div className="px-2 py-1 text-xs text-muted-foreground">
                         Cargando sectores...
@@ -163,17 +185,17 @@ export function AppSidebar() {
                 )}
               </SidebarMenuItem>
 
-              {/* ✅ Wine Lots */}
+              {/* Wine Lots */}
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={wineLotsActive}>
                   <Link href="/wine-lots">
-                    <FlaskConical className="h-4 w-4" />
+                    <Grape className="h-4 w-4" />
                     <span>Lotes de Vino</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
-              {/* ✅ Movimientos -> /movements */}
+              {/* Movimientos */}
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={movementsActive}>
                   <Link href="/movements">
@@ -182,10 +204,35 @@ export function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+
+              {/* Botellas */}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={bottlingActive}>
+                  <Link href="/bottling">
+                    <BottleWine className="h-4 w-4" />
+                    <span>Botellas</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              {/* ✅ NUEVO: Analisis */}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={analysisActive}>
+                  <Link href="/analysis">
+                    <FlaskConical className="h-4 w-4" />
+                    <span>Analisis</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+
+      {/* Footer con user button */}
+      <SidebarFooter className="p-3">
+        <BackofficeUserButton />
+      </SidebarFooter>
 
       <SidebarRail />
     </Sidebar>

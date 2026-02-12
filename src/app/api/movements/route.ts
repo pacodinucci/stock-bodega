@@ -1,3 +1,4 @@
+// src/app/api/movements/route.ts
 import { NextRequest } from "next/server";
 import { requireApiAuth } from "@/lib/auth-utils";
 import { ok, created, badRequest, prismaErrorToResponse } from "@/lib/http";

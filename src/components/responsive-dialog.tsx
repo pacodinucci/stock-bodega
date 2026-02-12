@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Dialog,
@@ -22,6 +23,13 @@ interface ResponsiveDialogProps {
   children: React.ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+
+  /**
+   * ✅ NUEVO (opcional):
+   * permite controlar el ancho/clases del contenedor del modal/drawer.
+   * Ej: "sm:max-w-[760px]" o "sm:max-w-3xl"
+   */
+  contentClassName?: string;
 }
 
 export const ResponsiveDialog = ({
@@ -30,13 +38,17 @@ export const ResponsiveDialog = ({
   children,
   open,
   onOpenChange,
+  contentClassName,
 }: ResponsiveDialogProps) => {
   const isMobile = useIsMobile();
 
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DrawerContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className={contentClassName}
+        >
           <DrawerHeader>
             <DrawerTitle>{title}</DrawerTitle>
             <DrawerDescription>{description}</DrawerDescription>
@@ -49,7 +61,10 @@ export const ResponsiveDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className={contentClassName}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
